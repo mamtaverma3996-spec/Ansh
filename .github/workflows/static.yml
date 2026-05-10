@@ -1,0 +1,2038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CricketHub</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green: #00c853;
+  --green-d: #007a32;
+  --gold: #ffd600;
+  --dark: #080e0a;
+  --dark2: #101910;
+  --card: #131f14;
+  --border: #1e3020;
+  --text: #e2f0e4;
+  --muted: #6b896e;
+  --red: #ff3d3d;
+  --orange: #ff8c00;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Rajdhani',sans-serif; background:var(--dark); color:var(--text); min-height:100vh; overflow-x:hidden; }
+
+/* PAGE SYSTEM */
+.page { display:none; flex-direction:column; min-height:100vh; }
+.page.active { display:flex; }
+
+/* TOPBAR */
+.topbar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 18px; background:var(--dark2);
+  border-bottom:1px solid var(--border);
+  position:sticky; top:0; z-index:100;
+}
+.topbar .logo { font-family:'Bebas Neue',sans-serif; font-size:26px; color:var(--green); letter-spacing:2px; }
+.nav-icons { display:flex; gap:10px; }
+.nav-btn {
+  background:var(--card); border:1px solid var(--border); color:var(--text);
+  font-size:20px; width:42px; height:42px; border-radius:10px;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  transition:all .2s; position:relative;
+}
+.nav-btn:hover { border-color:var(--green); color:var(--green); }
+.badge {
+  position:absolute; top:-5px; right:-5px;
+  background:var(--red); color:#fff; font-size:10px;
+  width:17px; height:17px; border-radius:50%;
+  display:none; align-items:center; justify-content:center;
+  font-family:'Inter',sans-serif; font-weight:700;
+}
+
+/* FAB */
+.fab {
+  position:fixed; bottom:24px; right:20px;
+  width:56px; height:56px;
+  background:linear-gradient(135deg,var(--green),var(--green-d));
+  border:none; border-radius:50%; color:#fff; font-size:30px;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  box-shadow:0 4px 24px rgba(0,200,83,.45);
+  transition:transform .2s; z-index:50;
+}
+.fab:hover { transform:scale(1.1); }
+
+/* SECTION TITLE */
+.sec-title {
+  font-family:'Bebas Neue',sans-serif; font-size:20px;
+  letter-spacing:2px; color:var(--muted);
+  padding:18px 18px 8px; text-transform:uppercase;
+}
+
+/* CARDS */
+.card-grid { padding:0 14px 100px; display:flex; flex-direction:column; gap:14px; }
+.t-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:16px; overflow:hidden; cursor:pointer;
+  transition:border-color .2s, transform .15s;
+}
+.t-card:hover { border-color:var(--green); transform:translateY(-2px); }
+.t-card .cover {
+  width:100%; height:140px;
+  background:linear-gradient(135deg,#0d2b10,#1a4020);
+  display:flex; align-items:center; justify-content:center; font-size:52px;
+}
+.t-card .cover-img { width:100%; height:140px; object-fit:cover; display:block; }
+.t-card .body { padding:14px 16px; }
+.t-card .t-name { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:1.5px; }
+.t-card .t-owner { font-size:13px; color:var(--muted); margin-top:2px; font-family:'Inter',sans-serif; }
+.t-card .t-meta { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.pill {
+  background:var(--dark2); border:1px solid var(--border);
+  border-radius:20px; padding:3px 10px; font-size:12px;
+  color:var(--muted); font-family:'Inter',sans-serif;
+}
+.pill.g { border-color:var(--green); color:var(--green); }
+.pill.gold { border-color:var(--gold); color:var(--gold); }
+.pill.red { border-color:var(--red); color:var(--red); }
+.t-card .t-footer {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 16px 14px; border-top:1px solid var(--border);
+}
+.join-btn {
+  background:linear-gradient(135deg,var(--green),var(--green-d));
+  border:none; border-radius:8px; color:#fff;
+  font-family:'Rajdhani',sans-serif; font-size:15px; font-weight:700;
+  padding:8px 18px; cursor:pointer; transition:opacity .2s;
+  display:flex; align-items:center; gap:6px;
+}
+.join-btn:hover { opacity:.85; }
+.join-btn:disabled { opacity:.4; cursor:not-allowed; }
+
+/* MODALS */
+.modal-overlay {
+  display:none; position:fixed; inset:0;
+  background:rgba(0,0,0,.75); z-index:200;
+  align-items:center; justify-content:center; padding:20px;
+}
+.modal-overlay.open { display:flex; }
+.modal {
+  background:var(--dark2); border:1px solid var(--border);
+  border-radius:20px; width:100%; max-width:420px;
+  padding:26px 22px; max-height:90vh; overflow-y:auto;
+  animation:pop .25s ease;
+}
+@keyframes pop { from{transform:scale(.9);opacity:0} to{transform:scale(1);opacity:1} }
+.modal h2 { font-family:'Bebas Neue',sans-serif; font-size:24px; letter-spacing:2px; color:var(--green); margin-bottom:16px; }
+.modal .close-x { float:right; background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer; margin-top:-4px; }
+
+/* FORM */
+.fg { margin-bottom:14px; }
+.fg label { display:block; font-size:12px; color:var(--muted); margin-bottom:5px; font-family:'Inter',sans-serif; text-transform:uppercase; letter-spacing:.5px; }
+.fg input, .fg select {
+  width:100%; background:var(--card); border:1px solid var(--border);
+  border-radius:10px; color:var(--text); font-family:'Rajdhani',sans-serif;
+  font-size:15px; padding:10px 14px; outline:none; transition:border-color .2s;
+}
+.fg input:focus, .fg select:focus { border-color:var(--green); }
+.fg input::placeholder { color:var(--muted); }
+.fg select option { background:var(--dark2); }
+
+.photo-upload {
+  border:2px dashed var(--border); border-radius:12px;
+  padding:22px; text-align:center; cursor:pointer; transition:border-color .2s;
+}
+.photo-upload:hover { border-color:var(--green); }
+.photo-upload input { display:none; }
+.photo-upload .ico { font-size:30px; }
+.photo-upload p { font-size:13px; color:var(--muted); font-family:'Inter',sans-serif; margin-top:4px; }
+.photo-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.photo-row img { width:58px; height:58px; object-fit:cover; border-radius:8px; border:1px solid var(--border); }
+
+.btn-p {
+  width:100%; background:linear-gradient(135deg,var(--green),var(--green-d));
+  border:none; border-radius:12px; color:#fff;
+  font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:2px;
+  padding:13px; cursor:pointer; margin-top:6px; transition:opacity .2s;
+}
+.btn-p:hover { opacity:.85; }
+.btn-p:disabled { opacity:.4; cursor:not-allowed; }
+.btn-s {
+  width:100%; background:transparent; border:1px solid var(--border);
+  border-radius:12px; color:var(--muted);
+  font-family:'Rajdhani',sans-serif; font-size:15px;
+  padding:11px; cursor:pointer; margin-top:8px;
+}
+
+/* DETAIL */
+.detail-cover {
+  width:100%; height:200px; position:relative;
+  background:linear-gradient(135deg,#0d2b10,#1a4020);
+  display:flex; align-items:center; justify-content:center; font-size:64px;
+}
+.detail-cover img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.detail-cover .overlay { position:absolute; inset:0; background:rgba(0,0,0,.4); }
+.detail-cover .big-icon { position:relative; z-index:1; }
+.back-btn {
+  position:absolute; top:14px; left:14px; z-index:2;
+  background:rgba(0,0,0,.55); border:none; border-radius:8px;
+  color:#fff; font-size:16px; padding:7px 12px; cursor:pointer;
+}
+.detail-body { padding:20px 18px 100px; }
+.detail-title { font-family:'Bebas Neue',sans-serif; font-size:30px; letter-spacing:2px; }
+.detail-owner { color:var(--muted); font-size:13px; font-family:'Inter',sans-serif; margin-bottom:16px; margin-top:2px; }
+.stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:20px; }
+.stat-box { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; }
+.stat-box .slabel { font-size:11px; color:var(--muted); font-family:'Inter',sans-serif; text-transform:uppercase; }
+.stat-box .sval { font-size:24px; font-family:'Bebas Neue',sans-serif; color:var(--green); margin-top:2px; }
+.stat-box .sval.gold { color:var(--gold); }
+.stat-box .sval.red { color:var(--red); }
+.teams-list { margin-top:20px; }
+.teams-list h3 { font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:1.5px; color:var(--muted); margin-bottom:10px; }
+.team-item {
+  display:flex; align-items:center; gap:10px;
+  background:var(--card); border:1px solid var(--border);
+  border-radius:10px; padding:10px 14px; margin-bottom:8px; font-size:15px;
+}
+.team-num {
+  width:26px; height:26px; background:var(--green-d); border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:12px; font-family:'Inter',sans-serif; flex-shrink:0;
+}
+
+/* SCORING */
+.score-header {
+  display:flex; align-items:center; gap:12px;
+  background:var(--dark2); border-bottom:1px solid var(--border);
+  padding:14px 18px;
+}
+.score-header .back { background:none; border:none; color:var(--muted); font-size:22px; cursor:pointer; }
+.score-header h2 { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:1.5px; }
+.scoreboard {
+  background:linear-gradient(135deg,#0a1f0c,#0d2b10);
+  margin:16px; border-radius:16px; border:1px solid var(--border);
+  padding:22px; text-align:center;
+}
+.score-big { font-family:'Bebas Neue',sans-serif; font-size:60px; color:var(--green); line-height:1; }
+.score-sub { font-size:14px; color:var(--muted); font-family:'Inter',sans-serif; margin-top:4px; }
+.extras-row { display:flex; justify-content:center; gap:24px; margin-top:10px; }
+.ext-item { font-size:13px; color:var(--muted); font-family:'Inter',sans-serif; }
+.ext-item span { color:var(--orange); font-weight:700; }
+.batter-box { margin:0 16px 14px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; }
+.batter-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.batter-label { font-size:11px; color:var(--muted); font-family:'Inter',sans-serif; text-transform:uppercase; margin-bottom:4px; }
+.batter-name-inp {
+  background:transparent; border:none; border-bottom:1px solid var(--border);
+  color:var(--text); font-family:'Rajdhani',sans-serif; font-size:17px; font-weight:600;
+  width:155px; outline:none; padding-bottom:3px;
+}
+.batter-score { font-family:'Bebas Neue',sans-serif; font-size:28px; color:var(--gold); }
+.batter-balls { font-size:13px; color:var(--muted); }
+.btn-row { display:flex; gap:7px; flex-wrap:wrap; }
+.rb {
+  flex:1; min-width:42px; padding:12px 4px;
+  border:1px solid var(--border); border-radius:10px;
+  background:var(--dark2); color:var(--text);
+  font-family:'Bebas Neue',sans-serif; font-size:18px;
+  cursor:pointer; transition:all .15s;
+}
+.rb:hover { border-color:var(--green); color:var(--green); background:rgba(0,200,83,.08); }
+.rb.out { border-color:var(--red); color:var(--red); }
+.rb.out:hover { background:rgba(255,61,61,.1); }
+.rb.wd, .rb.nb { border-color:var(--orange); color:var(--orange); }
+.rb.wd:hover, .rb.nb:hover { background:rgba(255,140,0,.1); }
+.bowler-box { margin:0 16px 100px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; }
+.bowler-box h4 { font-family:'Bebas Neue',sans-serif; font-size:16px; letter-spacing:1px; color:var(--muted); margin-bottom:10px; }
+.part-card {
+  display:flex; gap:12px;
+  background:var(--card); border:1px solid var(--border);
+  border-radius:14px; padding:14px; margin-bottom:12px;
+}
+.part-num {
+  width:30px; height:30px; background:var(--green-d); border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Inter',sans-serif; font-size:13px; font-weight:700; flex-shrink:0; margin-top:2px;
+}
+.part-info { flex:1; }
+.part-team { font-family:'Bebas Neue',sans-serif; font-size:19px; letter-spacing:1px; margin-bottom:8px; }
+.part-row {
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:13px; padding:4px 0; border-bottom:1px solid var(--border);
+  font-family:'Inter',sans-serif;
+}
+.part-row:last-child { border-bottom:none; }
+.part-row span { color:var(--muted); }
+.part-row strong { color:var(--text); }
+.reset-btn {
+  width:100%; background:transparent;
+  border:1.5px solid var(--red); border-radius:12px;
+  color:var(--red); font-family:'Bebas Neue',sans-serif;
+  font-size:18px; letter-spacing:2px;
+  padding:13px; cursor:pointer; transition:all .2s;
+}
+.reset-btn:hover { background:rgba(255,61,61,.1); }
+.del-btn {
+  background:transparent; border:1px solid var(--red);
+  border-radius:8px; color:var(--red);
+  font-size:16px; padding:7px 11px;
+  cursor:pointer; transition:all .2s;
+}
+.del-btn:hover { background:rgba(255,61,61,.15); }
+
+/* NOTIFICATION PANEL */
+.notif-panel {
+  position:fixed; top:0; right:-105%; width:min(340px,100%);
+  height:100vh; background:var(--dark2); border-left:1px solid var(--border);
+  z-index:300; transition:right .3s ease; display:flex; flex-direction:column;
+}
+.notif-panel.open { right:0; }
+.notif-head {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:18px 16px; border-bottom:1px solid var(--border);
+}
+.notif-head h3 { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:1.5px; }
+.notif-head button { background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer; }
+.notif-list { flex:1; overflow-y:auto; padding:12px; }
+.notif-item { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:10px; }
+.notif-item .ni-title { font-size:15px; font-weight:700; margin-bottom:4px; }
+.notif-item .ni-sub { font-size:12px; color:var(--muted); font-family:'Inter',sans-serif; line-height:1.5; }
+.notif-item .ni-acts { display:flex; gap:8px; margin-top:10px; }
+.ni-ok { flex:1; background:var(--green); border:none; border-radius:8px; color:#fff; font-family:'Rajdhani',sans-serif; font-size:14px; font-weight:700; padding:8px; cursor:pointer; }
+.ni-no { flex:1; background:transparent; border:1px solid var(--border); border-radius:8px; color:var(--muted); font-family:'Rajdhani',sans-serif; font-size:14px; padding:8px; cursor:pointer; }
+.notif-empty { text-align:center; color:var(--muted); padding:50px 20px; font-family:'Inter',sans-serif; font-size:14px; }
+
+/* TOAST */
+.toast {
+  position:fixed; bottom:80px; left:50%; transform:translateX(-50%);
+  background:#1a3a1a; border:1px solid var(--green); color:var(--text);
+  font-family:'Rajdhani',sans-serif; font-size:15px; font-weight:600;
+  padding:11px 22px; border-radius:30px;
+  opacity:0; transition:opacity .3s; z-index:999;
+  white-space:nowrap; box-shadow:0 4px 20px rgba(0,0,0,.5);
+}
+.toast.show { opacity:1; }
+
+/* ACCOUNT */
+.acc-inner { padding:20px 18px; }
+.avatar-area { text-align:center; padding:30px 0 20px; }
+.avatar {
+  width:90px; height:90px; border-radius:50%;
+  background:linear-gradient(135deg,var(--green),var(--green-d));
+  font-size:38px; display:inline-flex; align-items:center; justify-content:center;
+  border:3px solid var(--border); margin-bottom:10px;
+}
+.avatar-area h2 { font-family:'Bebas Neue',sans-serif; font-size:26px; letter-spacing:1.5px; }
+.avatar-area p { color:var(--muted); font-size:13px; font-family:'Inter',sans-serif; }
+.info-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:14px; }
+.info-row { display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid var(--border); }
+.info-row:last-child { border-bottom:none; }
+.info-row .ik { font-size:13px; color:var(--muted); font-family:'Inter',sans-serif; }
+.info-row .iv { font-size:15px; font-weight:600; }
+
+/* EMPTY */
+.empty-state { text-align:center; padding:60px 30px; color:var(--muted); font-family:'Inter',sans-serif; }
+.empty-state .big { font-size:52px; margin-bottom:12px; }
+.empty-state p { font-size:14px; line-height:1.6; }
+
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:var(--dark); }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+</style>
+</head>
+<body>
+
+<!-- ===== PAGE: HOME ===== -->
+<div class="page active" id="page-home">
+  <div class="topbar">
+    <span class="logo">🏏 CricketHub</span>
+    <div class="nav-icons">
+      <button class="nav-btn" onclick="openNotifPanel()" title="Notifications">
+        🔔
+        <span class="badge" id="notif-badge"></span>
+      </button>
+      <button class="nav-btn" onclick="showPage('page-account')" title="Account">👤</button>
+      <button class="nav-btn" onclick="showPage('page-score')" title="Scoring">🏏</button>
+    </div>
+  </div>
+  <div class="sec-title">All Tournaments</div>
+  <div class="card-grid" id="tournament-list">
+    <div class="empty-state" id="empty-msg">
+      <div class="big">🏆</div>
+      <p>No tournaments yet.<br>Tap <strong>+</strong> to create the first one!</p>
+    </div>
+  </div>
+  <button class="fab" onclick="openCreateModal()">+</button>
+</div>
+
+<!-- ===== PAGE: ACCOUNT ===== -->
+<div class="page" id="page-account">
+  <div class="topbar">
+    <button class="nav-btn" onclick="showPage('page-home')">←</button>
+    <span class="logo" style="font-size:20px;">My Account</span>
+    <div style="width:42px"></div>
+  </div>
+  <div class="acc-inner" id="account-view"></div>
+</div>
+
+<!-- ===== PAGE: SCORING ===== -->
+<div class="page" id="page-score">
+  <div class="score-header">
+    <button class="back" onclick="showPage('page-home')">←</button>
+    <h2>Live Scoring 🏏</h2>
+  </div>
+  <div class="scoreboard">
+    <div class="score-big" id="sc-total">0/0</div>
+    <div class="score-sub" id="sc-overs">Overs: 0.0</div>
+    <div class="extras-row">
+      <div class="ext-item">Wides <span id="sc-wd">0</span></div>
+      <div class="ext-item">No Balls <span id="sc-nb">0</span></div>
+    </div>
+  </div>
+
+  <!-- Batter 1 -->
+  <div class="batter-box">
+    <div class="batter-top">
+      <div>
+        <div class="batter-label">Batter 1</div>
+        <input class="batter-name-inp" id="b1name" value="Batter 1">
+      </div>
+      <div style="text-align:right">
+        <div class="batter-score" id="b1runs">0</div>
+        <div class="batter-balls" id="b1balls">(0 balls)</div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="rb" onclick="bRun(1,1)">1</button>
+      <button class="rb" onclick="bRun(1,2)">2</button>
+      <button class="rb" onclick="bRun(1,3)">3</button>
+      <button class="rb" onclick="bRun(1,4)">4</button>
+      <button class="rb" onclick="bRun(1,5)">5</button>
+      <button class="rb" onclick="bRun(1,6)">6</button>
+      <button class="rb out" onclick="bOut(1)">OUT</button>
+    </div>
+  </div>
+
+  <!-- Batter 2 -->
+  <div class="batter-box">
+    <div class="batter-top">
+      <div>
+        <div class="batter-label">Batter 2</div>
+        <input class="batter-name-inp" id="b2name" value="Batter 2">
+      </div>
+      <div style="text-align:right">
+        <div class="batter-score" id="b2runs">0</div>
+        <div class="batter-balls" id="b2balls">(0 balls)</div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="rb" onclick="bRun(2,1)">1</button>
+      <button class="rb" onclick="bRun(2,2)">2</button>
+      <button class="rb" onclick="bRun(2,3)">3</button>
+      <button class="rb" onclick="bRun(2,4)">4</button>
+      <button class="rb" onclick="bRun(2,5)">5</button>
+      <button class="rb" onclick="bRun(2,6)">6</button>
+      <button class="rb out" onclick="bOut(2)">OUT</button>
+    </div>
+  </div>
+
+  <!-- Bowler -->
+  <div class="bowler-box">
+    <h4>🎯 Bowler Controls</h4>
+    <input class="batter-name-inp" id="bowlname" value="Bowler" style="margin-bottom:12px;width:180px;">
+    <div class="btn-row">
+      <button class="rb" onclick="bowlRun(1)">1</button>
+      <button class="rb" onclick="bowlRun(2)">2</button>
+      <button class="rb" onclick="bowlRun(3)">3</button>
+      <button class="rb" onclick="bowlRun(4)">4</button>
+      <button class="rb" onclick="bowlRun(5)">5</button>
+      <button class="rb" onclick="bowlRun(6)">6</button>
+      <button class="rb out" onclick="bowlWkt()">OUT</button>
+      <button class="rb wd" onclick="addWide()">WD</button>
+      <button class="rb nb" onclick="addNoBall()">NB</button>
+    </div>
+  </div>
+
+  <!-- Reset Button -->
+  <div style="margin:0 16px 100px;">
+    <button class="reset-btn" onclick="confirmReset()">🔄 RESET SCORE</button>
+  </div>
+</div>
+
+
+<!-- ===== MODAL: PARTICIPANTS ===== -->
+<div class="modal-overlay" id="part-modal">
+  <div class="modal" style="max-height:88vh;overflow-y:auto;">
+    <button class="close-x" onclick="document.getElementById('part-modal').classList.remove('open')">✕</button>
+    <h2 id="part-modal-title">👥 Participants</h2>
+    <div id="part-summary" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;"></div>
+    <div id="part-list"></div>
+  </div>
+</div>
+
+<!-- Reset Confirm Modal -->
+<div class="modal-overlay" id="reset-modal">
+  <div class="modal">
+    <h2 style="color:var(--red);">⚠️ Reset Score?</h2>
+    <p style="color:var(--muted);font-family:'Inter',sans-serif;font-size:14px;line-height:1.6;margin-bottom:20px;">
+      This will clear all runs, wickets, overs, extras and batter scores. This cannot be undone.
+    </p>
+    <button class="btn-p" style="background:linear-gradient(135deg,var(--red),#b71c1c);" onclick="doReset()">YES, RESET</button>
+    <button class="btn-s" onclick="document.getElementById('reset-modal').classList.remove('open')">Cancel</button>
+  </div>
+</div>
+
+<!-- ===== PAGE: DETAIL ===== -->
+<div class="page" id="page-detail">
+  <div class="detail-cover" id="det-cover">
+    <span class="big-icon">🏆</span>
+    <button class="back-btn" onclick="showPage('page-home')">← Back</button>
+  </div>
+  <div class="detail-body" id="det-body"></div>
+</div>
+
+<!-- ===== MODAL: CREATE TOURNAMENT ===== -->
+<div class="modal-overlay" id="create-modal">
+  <div class="modal">
+    <button class="close-x" onclick="closeCreateModal()">✕</button>
+    <h2>New Tournament</h2>
+
+    <div class="fg">
+      <label>📸 Venue Photos</label>
+      <div class="photo-upload" onclick="document.getElementById('vp-input').click()">
+        <div class="ico">🖼️</div>
+        <p>Tap to upload venue photos</p>
+        <input type="file" id="vp-input" accept="image/*" multiple onchange="previewVenuePhotos(event)">
+      </div>
+      <div class="photo-row" id="photo-preview"></div>
+    </div>
+    <div class="fg"><label>👤 Owner Name</label><input type="text" id="f-owner" placeholder="Your name"></div>
+    <div class="fg"><label>🏆 Tournament Name</label><input type="text" id="f-tname" placeholder="e.g. District Premier League"></div>
+    <div class="fg"><label>💰 Entry Fee per Team (₹)</label><input type="number" id="f-price" placeholder="e.g. 5000" min="0"></div>
+    <div class="fg"><label>🥇 Winning Prize (₹)</label><input type="number" id="f-prize" placeholder="e.g. 50000" min="0"></div>
+    <div class="fg"><label>🏏 Max Teams Allowed</label><input type="number" id="f-maxteams" placeholder="e.g. 16" min="2"></div>
+    <div class="fg"><label>👥 Players per Team</label><input type="number" id="f-players" placeholder="e.g. 11" min="1"></div>
+    <div class="fg"><label>🔄 Substitutes per Team</label><input type="number" id="f-subs" placeholder="e.g. 4" min="0"></div>
+
+    <button class="btn-p" onclick="createTournament()">✅ PROCEED &amp; CREATE</button>
+    <button class="btn-s" onclick="closeCreateModal()">Cancel</button>
+  </div>
+</div>
+
+<!-- ===== MODAL: JOIN CONFIRM ===== -->
+<div class="modal-overlay" id="join-modal">
+  <div class="modal">
+    <h2>🏁 Join Tournament?</h2>
+    <p id="join-modal-body" style="color:var(--muted);font-family:'Inter',sans-serif;font-size:14px;line-height:1.65;margin-bottom:20px;"></p>
+    <button class="btn-p" onclick="submitJoinRequest()">📨 SEND JOIN REQUEST</button>
+    <button class="btn-s" onclick="closeJoinModal()">Cancel — Do Nothing</button>
+  </div>
+</div>
+
+<!-- ===== MODAL: DELETE CONFIRM ===== -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal">
+    <h2 style="color:var(--red);">🗑️ Delete Tournament?</h2>
+    <p id="delete-modal-body" style="color:var(--muted);font-family:'Inter',sans-serif;font-size:14px;line-height:1.65;margin-bottom:20px;"></p>
+    <button class="btn-p" style="background:linear-gradient(135deg,var(--red),#b71c1c);" onclick="doDelete()">YES, DELETE</button>
+    <button class="btn-s" onclick="document.getElementById('delete-modal').classList.remove('open')">Cancel</button>
+  </div>
+</div>
+
+<!-- ===== MODAL: ACCOUNT FORM ===== -->
+<div class="modal-overlay" id="account-modal">
+  <div class="modal">
+    <button class="close-x" onclick="closeAccModal()">✕</button>
+    <h2>My Profile</h2>
+    <div class="fg"><label>Full Name</label><input type="text" id="ac-name" placeholder="Your name"></div>
+    <div class="fg"><label>Phone</label><input type="tel" id="ac-phone" placeholder="+91 XXXXX XXXXX"></div>
+    <div class="fg"><label>City</label><input type="text" id="ac-city" placeholder="Your city"></div>
+    <div class="fg"><label>Team Name (optional)</label><input type="text" id="ac-team" placeholder="e.g. Thunder XI"></div>
+    <div class="fg">
+      <label>Role</label>
+      <select id="ac-role">
+        <option value="">Select role</option>
+        <option value="Organiser">Organiser</option>
+        <option value="Player">Player</option>
+        <option value="Coach">Coach</option>
+        <option value="Umpire">Umpire</option>
+      </select>
+    </div>
+    <button class="btn-p" onclick="saveAccount()">SAVE PROFILE</button>
+  </div>
+</div>
+
+<!-- ===== NOTIFICATION PANEL ===== -->
+<div class="notif-panel" id="notif-panel">
+  <div class="notif-head">
+    <h3>🔔 Notifications</h3>
+    <button onclick="closeNotifPanel()">✕</button>
+  </div>
+  <div class="notif-list" id="notif-list">
+    <div class="notif-empty">No notifications yet</div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ─── STATE ─── */
+let tournaments = [];
+let account = null;
+let notifications = [];
+let pendingJoinTid = null;
+let venuePhotoUrls = [];
+
+const sc = { total:0, wickets:0, balls:0, wides:0, noBalls:0, b1:{r:0,b:0}, b2:{r:0,b:0} };
+
+/* ─── PAGE NAV ─── */
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'page-account') renderAccount();
+}
+
+/* ─── CREATE TOURNAMENT ─── */
+function openCreateModal() { document.getElementById('create-modal').classList.add('open'); }
+function closeCreateModal() { document.getElementById('create-modal').classList.remove('open'); }
+
+function previewVenuePhotos(e) {
+  const files = Array.from(e.target.files);
+  venuePhotoUrls = files.map(f => URL.createObjectURL(f));
+  const pr = document.getElementById('photo-preview');
+  pr.innerHTML = '';
+  venuePhotoUrls.forEach(url => {
+    const img = document.createElement('img');
+    img.src = url;
+    pr.appendChild(img);
+  });
+}
+
+function createTournament() {
+  const owner    = v('f-owner');
+  const name     = v('f-tname');
+  const price    = v('f-price');
+  const prize    = v('f-prize');
+  const maxTeams = parseInt(v('f-maxteams'));
+  const players  = v('f-players');
+  const subs     = v('f-subs');
+
+  if (!owner||!name||!price||!prize||!maxTeams||!players||!subs) {
+    toast('⚠️ Please fill all fields'); return;
+  }
+
+  tournaments.push({
+    id: Date.now(), owner, name,
+    price: +price, prize: +prize,
+    maxTeams, players: +players, subs: +subs,
+    photoUrls: [...venuePhotoUrls],
+    teams: [],
+    date: new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})
+  });
+
+  renderHome();
+  closeCreateModal();
+  clearCreateForm();
+  toast('🏆 Tournament Created!');
+}
+
+function clearCreateForm() {
+  ['f-owner','f-tname','f-price','f-prize','f-maxteams','f-players','f-subs']
+    .forEach(id => document.getElementById(id).value='');
+  document.getElementById('photo-preview').innerHTML='';
+  venuePhotoUrls=[];
+}
+
+/* ─── HOME ─── */
+function renderHome() {
+  var list  = document.getElementById('tournament-list');
+  var empty = document.getElementById('empty-msg');
+  if (!tournaments.length) {
+    empty.style.display = '';
+    list.innerHTML = '';
+    list.appendChild(empty);
+    return;
+  }
+  empty.style.display = 'none';
+  list.innerHTML = '';
+  tournaments.forEach(function(t, idx) {
+    var left = t.maxTeams - t.teams.length;
+    var full = left === 0;
+    var card = document.createElement('div');
+    card.className = 't-card';
+
+    // Cover image or emoji
+    if (t.photoUrls && t.photoUrls.length) {
+      var img = document.createElement('img');
+      img.className = 'cover-img';
+      img.src = t.photoUrls[0];
+      img.alt = 'venue';
+      card.appendChild(img);
+    } else {
+      var cov = document.createElement('div');
+      cov.className = 'cover';
+      cov.textContent = '\uD83C\uDFC6';
+      card.appendChild(cov);
+    }
+
+    // Body
+    var body = document.createElement('div');
+    body.className = 'body';
+    body.innerHTML =
+      '<div class="t-name">' + t.name + '</div>' +
+      '<div class="t-owner">by ' + t.owner + ' \u00B7 ' + t.date + '</div>' +
+      '<div class="t-meta">' +
+        '<span class="pill g">\uD83D\uDC65 ' + t.teams.length + '/' + t.maxTeams + ' teams</span>' +
+        '<span class="pill gold">\uD83E\uDD47 \u20B9' + fmt(t.prize) + '</span>' +
+        '<span class="pill">\uD83D\uDCB0 \u20B9' + fmt(t.price) + '/team</span>' +
+        '<span class="pill">\uD83C\uDFCF ' + t.players + '+' + t.subs + '</span>' +
+      '</div>';
+    card.appendChild(body);
+
+    // Footer
+    var footer = document.createElement('div');
+    footer.className = 't-footer';
+
+    var pill = document.createElement('span');
+    pill.className = 'pill ' + (full ? 'red' : 'g');
+    pill.textContent = full ? 'FULL' : left + ' spots left';
+    footer.appendChild(pill);
+
+    var grp = document.createElement('div');
+    grp.style.cssText = 'display:flex;gap:8px;';
+
+    var delB = document.createElement('button');
+    delB.className = 'del-btn';
+    delB.title = 'Delete';
+    delB.innerHTML = '\uD83D\uDDD1\uFE0F';
+    (function(i){ delB.addEventListener('click', function(e){ e.stopPropagation(); confirmDelete(i); }); })(idx);
+
+    var joinB = document.createElement('button');
+    joinB.className = 'join-btn';
+    joinB.innerHTML = '\uD83C\uDFC1 Join';
+    joinB.disabled = full;
+    if (full) joinB.style.opacity = '0.4';
+    (function(i, f){ joinB.addEventListener('click', function(e){ e.stopPropagation(); if (!f) openJoin(i); }); })(idx, full);
+
+    grp.appendChild(delB);
+    grp.appendChild(joinB);
+    footer.appendChild(grp);
+    card.appendChild(footer);
+
+    card.addEventListener('click', (function(i){ return function(){ openDetail(i); }; })(idx));
+    list.appendChild(card);
+  });
+}
+
+/* ─── DETAIL ─── */
+function openDetail(idx) {
+  const t = tournaments[idx]; if(!t) return;
+  const cover = document.getElementById('det-cover');
+  cover.innerHTML = `<button class="back-btn" onclick="showPage('page-home')">← Back</button>`;
+  if (t.photoUrls && t.photoUrls.length) {
+    cover.style.position='relative';
+    const img = document.createElement('img');
+    img.src=t.photoUrls[0];
+    img.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;';
+    const ov = document.createElement('div');
+    ov.style.cssText='position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:1;';
+    cover.insertBefore(ov,cover.firstChild);
+    cover.insertBefore(img,cover.firstChild);
+  } else {
+    cover.insertAdjacentHTML('afterbegin','<span class="big-icon">🏆</span>');
+  }
+
+  const left = t.maxTeams-t.teams.length;
+  document.getElementById('det-body').innerHTML=`
+    <div class="detail-title">${t.name}</div>
+    <div class="detail-owner">Organiser: ${t.owner} · ${t.date}</div>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="slabel">Entry Fee</div><div class="sval">₹${fmt(t.price)}</div></div>
+      <div class="stat-box"><div class="slabel">Winning Prize</div><div class="sval gold">₹${fmt(t.prize)}</div></div>
+      <div class="stat-box"><div class="slabel">Max Teams</div><div class="sval">${t.maxTeams}</div></div>
+      <div class="stat-box"><div class="slabel">Spots Left</div><div class="sval ${left===0?'red':'g'}">${left}</div></div>
+      <div class="stat-box"><div class="slabel">Players/Team</div><div class="sval">${t.players}</div></div>
+      <div class="stat-box"><div class="slabel">Substitutes</div><div class="sval">${t.subs}</div></div>
+    </div>
+    <button class="btn-p" id="det-join-btn">🏁 JOIN THIS TOURNAMENT</button>
+    <button class="btn-s" id="det-del-btn" style="border-color:var(--red);color:var(--red);margin-top:10px;">🗑️ DELETE TOURNAMENT</button>
+    <button class="btn-p" id="det-part-btn" style="background:linear-gradient(135deg,#1565c0,#0d3b8e);margin-top:10px;">👥 VIEW PARTICIPANTS (${t.teams.length}/${t.maxTeams})</button>
+    <div class="teams-list" id="det-teams-list">
+      <h3>Registered Teams (${t.teams.length}/${t.maxTeams})</h3>
+      ${t.teams.length === 0
+        ? '<div style="color:var(--muted);font-family:Inter,sans-serif;font-size:14px;padding:10px 0;">No teams registered yet.</div>'
+        : t.teams.map((tm,i) => {
+            const name = typeof tm === 'object' ? tm.teamName : tm;
+            const cap  = typeof tm === 'object' ? tm.captain  : '—';
+            return '<div class="team-item"><div class="team-num">' + (i+1) + '</div><span>' + name + '</span><span style="margin-left:auto;font-size:12px;color:var(--muted);font-family:Inter,sans-serif;">👤 ' + cap + '</span></div>';
+          }).join('')
+      }
+    </div>`;
+  // Wire buttons after innerHTML set
+  const joinBtn = document.getElementById('det-join-btn');
+  const delBtn  = document.getElementById('det-del-btn');
+  if (joinBtn) { joinBtn.disabled = (left===0); joinBtn.onclick = () => openJoin(idx); }
+  if (delBtn)  { delBtn.onclick  = () => confirmDelete(idx); }
+  const partBtn = document.getElementById('det-part-btn');
+  if (partBtn)  { partBtn.onclick = () => openParticipants(idx); }
+  showPage('page-detail');
+}
+
+/* ─── JOIN FLOW ─── */
+function openJoin(idx) {
+  const t = tournaments[idx]; if(!t) return;
+  if (t.teams.length >= t.maxTeams) { toast('❌ Tournament is FULL!'); return; }
+  pendingJoinTid = idx;
+  const who = account?.name || 'Anonymous';
+  const team = account?.team ? ` (${account.team})` : '';
+  document.getElementById('join-modal-body').innerHTML =
+    `You — <strong>${who}${team}</strong> — are requesting to join <strong>"${t.name}"</strong>.<br><br>
+     A notification will be sent to the organiser (<strong>${t.owner}</strong>).<br>
+     Entry fee: <strong>₹${fmt(t.price)}</strong> per team.<br><br>
+     The organiser can approve or decline your request.`;
+  document.getElementById('join-modal').classList.add('open');
+}
+
+function closeJoinModal() { document.getElementById('join-modal').classList.remove('open'); pendingJoinTid=null; }
+
+function submitJoinRequest() {
+  const t = tournaments[pendingJoinTid]; if(!t) return;
+  closeJoinModal();
+  const who = account?.name || 'Anonymous';
+  const team = account?.team || who + "'s Team";
+  notifications.push({ id:Date.now(), tid:t.id, tname:t.name, requester:who, teamName:team, phone: account?.phone||'—', city: account?.city||'—', status:'pending' });
+  updateBadge();
+  toast('📨 Request sent! Waiting for organiser approval.');
+}
+
+/* ─── NOTIFICATIONS ─── */
+function openNotifPanel() { renderNotifs(); document.getElementById('notif-panel').classList.add('open'); }
+function closeNotifPanel() { document.getElementById('notif-panel').classList.remove('open'); }
+
+function renderNotifs() {
+  const list = document.getElementById('notif-list');
+  const pending = notifications.filter(n=>n.status==='pending');
+  if (!pending.length) { list.innerHTML='<div class="notif-empty">No new notifications 🎉</div>'; return; }
+  list.innerHTML='';
+  pending.forEach((n, ni) => {
+    const el = document.createElement('div');
+    el.className='notif-item';
+    el.innerHTML =
+      '<div class="ni-title">🏁 Join Request</div>' +
+      '<div class="ni-sub"><strong>' + n.requester + '</strong> wants to join <strong>' + n.tname + '</strong><br>Team: ' + n.teamName + '</div>' +
+      '<div class="ni-acts">' +
+        '<button class="ni-ok" data-nidx="' + ni + '">✅ OK – Add Team</button>' +
+        '<button class="ni-no" data-nidx="' + ni + '">✕ Decline</button>' +
+      '</div>';
+    el.querySelector('.ni-ok').addEventListener('click', () => approveJoin(n.id));
+    el.querySelector('.ni-no').addEventListener('click', () => declineJoin(n.id));
+    list.appendChild(el);
+  });
+}
+
+function approveJoin(nid) {
+  const n = notifications.find(x=>x.id===nid); if(!n) return;
+  const t = tournaments.find(x=>x.id===n.tid);
+  if (t && t.teams.length < t.maxTeams) {
+    t.teams.push({ teamName: n.teamName, captain: n.requester, phone: n.phone||'—', city: n.city||'—', joinedAt: new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) });
+    n.status='approved';
+    toast('✅ ' + n.teamName + ' added to "' + t.name + '"!');
+    renderHome();
+  } else {
+    toast('❌ Tournament is full!');
+    n.status='rejected';
+  }
+  updateBadge(); renderNotifs();
+}
+
+function declineJoin(nid) {
+  const n = notifications.find(x=>x.id===nid); if(!n) return;
+  n.status='rejected';
+  toast('Request declined.');
+  updateBadge(); renderNotifs();
+}
+
+/* ─── DELETE TOURNAMENT ─── */
+let pendingDeleteIdx = null;
+function confirmDelete(idx) {
+  const t = tournaments[idx]; if(!t) return;
+  pendingDeleteIdx = idx;
+  document.getElementById('delete-modal-body').innerHTML =
+    'You are about to permanently delete <strong>"' + t.name + '"</strong> by <strong>' + t.owner + '</strong>.<br><br>' +
+    'This will remove all <strong>' + t.teams.length + ' registered team(s)</strong> and cannot be undone.';
+  document.getElementById('delete-modal').classList.add('open');
+}
+function doDelete() {
+  if (pendingDeleteIdx === null) return;
+  const tid = tournaments[pendingDeleteIdx] && tournaments[pendingDeleteIdx].id;
+  tournaments.splice(pendingDeleteIdx, 1);
+  if (tid) notifications = notifications.filter(n=>n.tid !== tid);
+  pendingDeleteIdx = null;
+  document.getElementById('delete-modal').classList.remove('open');
+  updateBadge();
+  renderHome();
+  showPage('page-home');
+  toast('🗑️ Tournament deleted.');
+}
+
+function updateBadge() {
+  const badge = document.getElementById('notif-badge');
+  const c = notifications.filter(n=>n.status==='pending').length;
+  badge.textContent=c; badge.style.display = c>0?'flex':'none';
+}
+
+/* ─── PARTICIPANTS ─── */
+function openParticipants(idx) {
+  const t = tournaments[idx]; if(!t) return;
+  const left = t.maxTeams - t.teams.length;
+  document.getElementById('part-modal-title').textContent = '👥 ' + t.name + ' – Teams';
+
+  // Summary pills
+  document.getElementById('part-summary').innerHTML =
+    '<span class="pill g">✅ Registered: ' + t.teams.length + '</span>' +
+    '<span class="pill gold">🏆 Max: ' + t.maxTeams + '</span>' +
+    '<span class="pill ' + (left===0?'red':'') + '">🔓 Spots left: ' + left + '</span>';
+
+  // Team list
+  const list = document.getElementById('part-list');
+  if (!t.teams.length) {
+    list.innerHTML = '<div class="notif-empty">No teams registered yet.</div>';
+  } else {
+    list.innerHTML = '';
+    t.teams.forEach((tm, i) => {
+      const teamName = typeof tm === 'object' ? tm.teamName : tm;
+      const captain  = typeof tm === 'object' ? tm.captain  : '—';
+      const phone    = typeof tm === 'object' ? tm.phone    : '—';
+      const city     = typeof tm === 'object' ? tm.city     : '—';
+      const joined   = typeof tm === 'object' ? tm.joinedAt : '—';
+      const card = document.createElement('div');
+      card.className = 'part-card';
+      card.innerHTML =
+        '<div class="part-num">' + (i+1) + '</div>' +
+        '<div class="part-info">' +
+          '<div class="part-team">' + teamName + '</div>' +
+          '<div class="part-row"><span>👤 Captain</span><strong>' + captain + '</strong></div>' +
+          '<div class="part-row"><span>📞 Phone</span><strong>' + phone + '</strong></div>' +
+          '<div class="part-row"><span>🏙️ City</span><strong>' + city + '</strong></div>' +
+          '<div class="part-row"><span>📅 Joined</span><strong>' + joined + '</strong></div>' +
+        '</div>';
+      list.appendChild(card);
+    });
+  }
+  document.getElementById('part-modal').classList.add('open');
+}
+
+/* ─── SCORING ─── */
+function updateScoreboard() {
+  const ov = Math.floor(sc.balls/6), bl = sc.balls%6;
+  document.getElementById('sc-total').textContent=`${sc.total}/${sc.wickets}`;
+  document.getElementById('sc-overs').textContent=`Overs: ${ov}.${bl}`;
+  document.getElementById('sc-wd').textContent=sc.wides;
+  document.getElementById('sc-nb').textContent=sc.noBalls;
+}
+function updateBatter(n) {
+  document.getElementById(`b${n}runs`).textContent=sc['b'+n].r;
+  document.getElementById(`b${n}balls`).textContent=`(${sc['b'+n].b} balls)`;
+}
+function bRun(bat,runs) { sc.total+=runs; sc['b'+bat].r+=runs; sc['b'+bat].b++; sc.balls++; updateScoreboard(); updateBatter(bat); }
+function bOut(bat) {
+  sc.wickets++; sc['b'+bat].b++; sc.balls++;
+  updateScoreboard(); updateBatter(bat);
+  toast(`🏏 ${document.getElementById('b'+bat+'name').value} OUT!`);
+  setTimeout(()=>{ sc['b'+bat]={r:0,b:0}; document.getElementById('b'+bat+'name').value='New Batter'; updateBatter(bat); },1500);
+}
+function bowlRun(runs) { sc.total+=runs; sc.balls++; updateScoreboard(); }
+function bowlWkt() { sc.wickets++; sc.balls++; updateScoreboard(); toast('🎯 Wicket!'); }
+function addWide() { sc.total++; sc.wides++; updateScoreboard(); }
+function addNoBall() { sc.total++; sc.noBalls++; updateScoreboard(); }
+function confirmReset() { document.getElementById('reset-modal').classList.add('open'); }
+function doReset() {
+  sc.total=0; sc.wickets=0; sc.balls=0; sc.wides=0; sc.noBalls=0;
+  sc.b1={r:0,b:0}; sc.b2={r:0,b:0};
+  document.getElementById('b1name').value='Batter 1';
+  document.getElementById('b2name').value='Batter 2';
+  document.getElementById('bowlname').value='Bowler';
+  updateScoreboard(); updateBatter(1); updateBatter(2);
+  document.getElementById('reset-modal').classList.remove('open');
+  toast('🔄 Score reset!');
+}
+
+/* ─── ACCOUNT ─── */
+function renderAccount() {
+  const view = document.getElementById('account-view');
+  if (!account) {
+    view.innerHTML=`
+      <div class="avatar-area">
+        <div class="avatar">👤</div>
+        <h2>Hello, Player!</h2>
+        <p>Set up your profile to start joining tournaments</p>
+      </div>
+      <button class="btn-p" onclick="openAccModal()" style="margin-top:8px;">✏️ CREATE MY PROFILE</button>`;
+  } else {
+    view.innerHTML=`
+      <div class="avatar-area">
+        <div class="avatar">${account.name[0].toUpperCase()}</div>
+        <h2>${account.name}</h2>
+        <p>${account.role||'Cricket Enthusiast'}</p>
+      </div>
+      <div class="info-card">
+        <div class="info-row"><span class="ik">📞 Phone</span><span class="iv">${account.phone||'—'}</span></div>
+        <div class="info-row"><span class="ik">🏙️ City</span><span class="iv">${account.city||'—'}</span></div>
+        <div class="info-row"><span class="ik">🏏 Team</span><span class="iv">${account.team||'—'}</span></div>
+        <div class="info-row"><span class="ik">🎭 Role</span><span class="iv">${account.role||'—'}</span></div>
+      </div>
+      <button class="btn-p" onclick="openAccModal()">✏️ EDIT PROFILE</button>`;
+  }
+}
+
+function openAccModal() {
+  if (account) {
+    document.getElementById('ac-name').value=account.name||'';
+    document.getElementById('ac-phone').value=account.phone||'';
+    document.getElementById('ac-city').value=account.city||'';
+    document.getElementById('ac-team').value=account.team||'';
+    document.getElementById('ac-role').value=account.role||'';
+  }
+  document.getElementById('account-modal').classList.add('open');
+}
+function closeAccModal() { document.getElementById('account-modal').classList.remove('open'); }
+function saveAccount() {
+  const name=v('ac-name');
+  if (!name) { toast('⚠️ Name required'); return; }
+  account={ name, phone:v('ac-phone'), city:v('ac-city'), team:v('ac-team'), role:document.getElementById('ac-role').value };
+  closeAccModal(); renderAccount(); toast('✅ Profile saved!');
+}
+
+/* ─── HELPERS ─── */
+function v(id) { return document.getElementById(id).value.trim(); }
+function fmt(n) { return Number(n).toLocaleString('en-IN'); }
+let toastT;
+function toast(msg) {
+  const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),2600);
+}
+
+/* INIT */
+renderHome();
+</script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CricketHub</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green: #00c853;
+  --green-d: #007a32;
+  --gold: #ffd600;
+  --dark: #080e0a;
+  --dark2: #101910;
+  --card: #131f14;
+  --border: #1e3020;
+  --text: #e2f0e4;
+  --muted: #6b896e;
+  --red: #ff3d3d;
+  --orange: #ff8c00;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Rajdhani',sans-serif; background:var(--dark); color:var(--text); min-height:100vh; overflow-x:hidden; }
+
+/* PAGE SYSTEM */
+.page { display:none; flex-direction:column; min-height:100vh; }
+.page.active { display:flex; }
+
+/* TOPBAR */
+.topbar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 18px; background:var(--dark2);
+  border-bottom:1px solid var(--border);
+  position:sticky; top:0; z-index:100;
+}
+.topbar .logo { font-family:'Bebas Neue',sans-serif; font-size:26px; color:var(--green); letter-spacing:2px; }
+.nav-icons { display:flex; gap:10px; }
+.nav-btn {
+  background:var(--card); border:1px solid var(--border); color:var(--text);
+  font-size:20px; width:42px; height:42px; border-radius:10px;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  transition:all .2s; position:relative;
+}
+.nav-btn:hover { border-color:var(--green); color:var(--green); }
+.badge {
+  position:absolute; top:-5px; right:-5px;
+  background:var(--red); color:#fff; font-size:10px;
+  width:17px; height:17px; border-radius:50%;
+  display:none; align-items:center; justify-content:center;
+  font-family:'Inter',sans-serif; font-weight:700;
+}
+
+/* FAB */
+.fab {
+  position:fixed; bottom:24px; right:20px;
+  width:56px; height:56px;
+  background:linear-gradient(135deg,var(--green),var(--green-d));
+  border:none; border-radius:50%; color:#fff; font-size:30px;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  box-shadow:0 4px 24px rgba(0,200,83,.45);
+  transition:transform .2s; z-index:50;
+}
+.fab:hover { transform:scale(1.1); }
+
+/* SECTION TITLE */
+.sec-title {
+  font-family:'Bebas Neue',sans-serif; font-size:20px;
+  letter-spacing:2px; color:var(--muted);
+  padding:18px 18px 8px; text-transform:uppercase;
+}
+
+/* CARDS */
+.card-grid { padding:0 14px 100px; display:flex; flex-direction:column; gap:14px; }
+.t-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:16px; overflow:hidden; cursor:pointer;
+  transition:border-color .2s, transform .15s;
+}
+.t-card:hover { border-color:var(--green); transform:translateY(-2px); }
+.t-card .cover {
+  width:100%; height:140px;
+  background:linear-gradient(135deg,#0d2b10,#1a4020);
+  display:flex; align-items:center; justify-content:center; font-size:52px;
+}
+.t-card .cover-img { width:100%; height:140px; object-fit:cover; display:block; }
+.t-card .body { padding:14px 16px; }
+.t-card .t-name { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:1.5px; }
+.t-card .t-owner { font-size:13px; color:var(--muted); margin-top:2px; font-family:'Inter',sans-serif; }
+.t-card .t-meta { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.pill {
+  background:var(--dark2); border:1px solid var(--border);
+  border-radius:20px; padding:3px 10px; font-size:12px;
+  color:var(--muted); font-family:'Inter',sans-serif;
+}
+.pill.g { border-color:var(--green); color:var(--green); }
+.pill.gold { border-color:var(--gold); color:var(--gold); }
+.pill.red { border-color:var(--red); color:var(--red); }
+.t-card .t-footer {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 16px 14px; border-top:1px solid var(--border);
+}
+.join-btn {
+  background:linear-gradient(135deg,var(--green),var(--green-d));
+  border:none; border-radius:8px; color:#fff;
+  font-family:'Rajdhani',sans-serif; font-size:15px; font-weight:700;
+  padding:8px 18px; cursor:pointer; transition:opacity .2s;
+  display:flex; align-items:center; gap:6px;
+}
+.join-btn:hover { opacity:.85; }
+.join-btn:disabled { opacity:.4; cursor:not-allowed; }
+
+/* MODALS */
+.modal-overlay {
+  display:none; position:fixed; inset:0;
+  background:rgba(0,0,0,.75); z-index:200;
+  align-items:center; justify-content:center; padding:20px;
+}
+.modal-overlay.open { display:flex; }
+.modal {
+  background:var(--dark2); border:1px solid var(--border);
+  border-radius:20px; width:100%; max-width:420px;
+  padding:26px 22px; max-height:90vh; overflow-y:auto;
+  animation:pop .25s ease;
+}
+@keyframes pop { from{transform:scale(.9);opacity:0} to{transform:scale(1);opacity:1} }
+.modal h2 { font-family:'Bebas Neue',sans-serif; font-size:24px; letter-spacing:2px; color:var(--green); margin-bottom:16px; }
+.modal .close-x { float:right; background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer; margin-top:-4px; }
+
+/* FORM */
+.fg { margin-bottom:14px; }
+.fg label { display:block; font-size:12px; color:var(--muted); margin-bottom:5px; font-family:'Inter',sans-serif; text-transform:uppercase; letter-spacing:.5px; }
+.fg input, .fg select {
+  width:100%; background:var(--card); border:1px solid var(--border);
+  border-radius:10px; color:var(--text); font-family:'Rajdhani',sans-serif;
+  font-size:15px; padding:10px 14px; outline:none; transition:border-color .2s;
+}
+.fg input:focus, .fg select:focus { border-color:var(--green); }
+.fg input::placeholder { color:var(--muted); }
+.fg select option { background:var(--dark2); }
+
+.photo-upload {
+  border:2px dashed var(--border); border-radius:12px;
+  padding:22px; text-align:center; cursor:pointer; transition:border-color .2s;
+}
+.photo-upload:hover { border-color:var(--green); }
+.photo-upload input { display:none; }
+.photo-upload .ico { font-size:30px; }
+.photo-upload p { font-size:13px; color:var(--muted); font-family:'Inter',sans-serif; margin-top:4px; }
+.photo-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.photo-row img { width:58px; height:58px; object-fit:cover; border-radius:8px; border:1px solid var(--border); }
+
+.btn-p {
+  width:100%; background:linear-gradient(135deg,var(--green),var(--green-d));
+  border:none; border-radius:12px; color:#fff;
+  font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:2px;
+  padding:13px; cursor:pointer; margin-top:6px; transition:opacity .2s;
+}
+.btn-p:hover { opacity:.85; }
+.btn-p:disabled { opacity:.4; cursor:not-allowed; }
+.btn-s {
+  width:100%; background:transparent; border:1px solid var(--border);
+  border-radius:12px; color:var(--muted);
+  font-family:'Rajdhani',sans-serif; font-size:15px;
+  padding:11px; cursor:pointer; margin-top:8px;
+}
+
+/* DETAIL */
+.detail-cover {
+  width:100%; height:200px; position:relative;
+  background:linear-gradient(135deg,#0d2b10,#1a4020);
+  display:flex; align-items:center; justify-content:center; font-size:64px;
+}
+.detail-cover img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.detail-cover .overlay { position:absolute; inset:0; background:rgba(0,0,0,.4); }
+.detail-cover .big-icon { position:relative; z-index:1; }
+.back-btn {
+  position:absolute; top:14px; left:14px; z-index:2;
+  background:rgba(0,0,0,.55); border:none; border-radius:8px;
+  color:#fff; font-size:16px; padding:7px 12px; cursor:pointer;
+}
+.detail-body { padding:20px 18px 100px; }
+.detail-title { font-family:'Bebas Neue',sans-serif; font-size:30px; letter-spacing:2px; }
+.detail-owner { color:var(--muted); font-size:13px; font-family:'Inter',sans-serif; margin-bottom:16px; margin-top:2px; }
+.stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:20px; }
+.stat-box { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; }
+.stat-box .slabel { font-size:11px; color:var(--muted); font-family:'Inter',sans-serif; text-transform:uppercase; }
+.stat-box .sval { font-size:24px; font-family:'Bebas Neue',sans-serif; color:var(--green); margin-top:2px; }
+.stat-box .sval.gold { color:var(--gold); }
+.stat-box .sval.red { color:var(--red); }
+.teams-list { margin-top:20px; }
+.teams-list h3 { font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:1.5px; color:var(--muted); margin-bottom:10px; }
+.team-item {
+  display:flex; align-items:center; gap:10px;
+  background:var(--card); border:1px solid var(--border);
+  border-radius:10px; padding:10px 14px; margin-bottom:8px; font-size:15px;
+}
+.team-num {
+  width:26px; height:26px; background:var(--green-d); border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:12px; font-family:'Inter',sans-serif; flex-shrink:0;
+}
+
+/* SCORING */
+.score-header {
+  display:flex; align-items:center; gap:12px;
+  background:var(--dark2); border-bottom:1px solid var(--border);
+  padding:14px 18px;
+}
+.score-header .back { background:none; border:none; color:var(--muted); font-size:22px; cursor:pointer; }
+.score-header h2 { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:1.5px; }
+.scoreboard {
+  background:linear-gradient(135deg,#0a1f0c,#0d2b10);
+  margin:16px; border-radius:16px; border:1px solid var(--border);
+  padding:22px; text-align:center;
+}
+.score-big { font-family:'Bebas Neue',sans-serif; font-size:60px; color:var(--green); line-height:1; }
+.score-sub { font-size:14px; color:var(--muted); font-family:'Inter',sans-serif; margin-top:4px; }
+.extras-row { display:flex; justify-content:center; gap:24px; margin-top:10px; }
+.ext-item { font-size:13px; color:var(--muted); font-family:'Inter',sans-serif; }
+.ext-item span { color:var(--orange); font-weight:700; }
+.batter-box { margin:0 16px 14px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; }
+.batter-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.batter-label { font-size:11px; color:var(--muted); font-family:'Inter',sans-serif; text-transform:uppercase; margin-bottom:4px; }
+.batter-name-inp {
+  background:transparent; border:none; border-bottom:1px solid var(--border);
+  color:var(--text); font-family:'Rajdhani',sans-serif; font-size:17px; font-weight:600;
+  width:155px; outline:none; padding-bottom:3px;
+}
+.batter-score { font-family:'Bebas Neue',sans-serif; font-size:28px; color:var(--gold); }
+.batter-balls { font-size:13px; color:var(--muted); }
+.btn-row { display:flex; gap:7px; flex-wrap:wrap; }
+.rb {
+  flex:1; min-width:42px; padding:12px 4px;
+  border:1px solid var(--border); border-radius:10px;
+  background:var(--dark2); color:var(--text);
+  font-family:'Bebas Neue',sans-serif; font-size:18px;
+  cursor:pointer; transition:all .15s;
+}
+.rb:hover { border-color:var(--green); color:var(--green); background:rgba(0,200,83,.08); }
+.rb.out { border-color:var(--red); color:var(--red); }
+.rb.out:hover { background:rgba(255,61,61,.1); }
+.rb.wd, .rb.nb { border-color:var(--orange); color:var(--orange); }
+.rb.wd:hover, .rb.nb:hover { background:rgba(255,140,0,.1); }
+.bowler-box { margin:0 16px 100px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; }
+.bowler-box h4 { font-family:'Bebas Neue',sans-serif; font-size:16px; letter-spacing:1px; color:var(--muted); margin-bottom:10px; }
+.part-card {
+  display:flex; gap:12px;
+  background:var(--card); border:1px solid var(--border);
+  border-radius:14px; padding:14px; margin-bottom:12px;
+}
+.part-num {
+  width:30px; height:30px; background:var(--green-d); border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Inter',sans-serif; font-size:13px; font-weight:700; flex-shrink:0; margin-top:2px;
+}
+.part-info { flex:1; }
+.part-team { font-family:'Bebas Neue',sans-serif; font-size:19px; letter-spacing:1px; margin-bottom:8px; }
+.part-row {
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:13px; padding:4px 0; border-bottom:1px solid var(--border);
+  font-family:'Inter',sans-serif;
+}
+.part-row:last-child { border-bottom:none; }
+.part-row span { color:var(--muted); }
+.part-row strong { color:var(--text); }
+.reset-btn {
+  width:100%; background:transparent;
+  border:1.5px solid var(--red); border-radius:12px;
+  color:var(--red); font-family:'Bebas Neue',sans-serif;
+  font-size:18px; letter-spacing:2px;
+  padding:13px; cursor:pointer; transition:all .2s;
+}
+.reset-btn:hover { background:rgba(255,61,61,.1); }
+.del-btn {
+  background:transparent; border:1px solid var(--red);
+  border-radius:8px; color:var(--red);
+  font-size:16px; padding:7px 11px;
+  cursor:pointer; transition:all .2s;
+}
+.del-btn:hover { background:rgba(255,61,61,.15); }
+
+/* NOTIFICATION PANEL */
+.notif-panel {
+  position:fixed; top:0; right:-105%; width:min(340px,100%);
+  height:100vh; background:var(--dark2); border-left:1px solid var(--border);
+  z-index:300; transition:right .3s ease; display:flex; flex-direction:column;
+}
+.notif-panel.open { right:0; }
+.notif-head {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:18px 16px; border-bottom:1px solid var(--border);
+}
+.notif-head h3 { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:1.5px; }
+.notif-head button { background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer; }
+.notif-list { flex:1; overflow-y:auto; padding:12px; }
+.notif-item { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:10px; }
+.notif-item .ni-title { font-size:15px; font-weight:700; margin-bottom:4px; }
+.notif-item .ni-sub { font-size:12px; color:var(--muted); font-family:'Inter',sans-serif; line-height:1.5; }
+.notif-item .ni-acts { display:flex; gap:8px; margin-top:10px; }
+.ni-ok { flex:1; background:var(--green); border:none; border-radius:8px; color:#fff; font-family:'Rajdhani',sans-serif; font-size:14px; font-weight:700; padding:8px; cursor:pointer; }
+.ni-no { flex:1; background:transparent; border:1px solid var(--border); border-radius:8px; color:var(--muted); font-family:'Rajdhani',sans-serif; font-size:14px; padding:8px; cursor:pointer; }
+.notif-empty { text-align:center; color:var(--muted); padding:50px 20px; font-family:'Inter',sans-serif; font-size:14px; }
+
+/* TOAST */
+.toast {
+  position:fixed; bottom:80px; left:50%; transform:translateX(-50%);
+  background:#1a3a1a; border:1px solid var(--green); color:var(--text);
+  font-family:'Rajdhani',sans-serif; font-size:15px; font-weight:600;
+  padding:11px 22px; border-radius:30px;
+  opacity:0; transition:opacity .3s; z-index:999;
+  white-space:nowrap; box-shadow:0 4px 20px rgba(0,0,0,.5);
+}
+.toast.show { opacity:1; }
+
+/* ACCOUNT */
+.acc-inner { padding:20px 18px; }
+.avatar-area { text-align:center; padding:30px 0 20px; }
+.avatar {
+  width:90px; height:90px; border-radius:50%;
+  background:linear-gradient(135deg,var(--green),var(--green-d));
+  font-size:38px; display:inline-flex; align-items:center; justify-content:center;
+  border:3px solid var(--border); margin-bottom:10px;
+}
+.avatar-area h2 { font-family:'Bebas Neue',sans-serif; font-size:26px; letter-spacing:1.5px; }
+.avatar-area p { color:var(--muted); font-size:13px; font-family:'Inter',sans-serif; }
+.info-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:14px; }
+.info-row { display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid var(--border); }
+.info-row:last-child { border-bottom:none; }
+.info-row .ik { font-size:13px; color:var(--muted); font-family:'Inter',sans-serif; }
+.info-row .iv { font-size:15px; font-weight:600; }
+
+/* EMPTY */
+.empty-state { text-align:center; padding:60px 30px; color:var(--muted); font-family:'Inter',sans-serif; }
+.empty-state .big { font-size:52px; margin-bottom:12px; }
+.empty-state p { font-size:14px; line-height:1.6; }
+
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:var(--dark); }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+</style>
+</head>
+<body>
+
+<!-- ===== PAGE: HOME ===== -->
+<div class="page active" id="page-home">
+  <div class="topbar">
+    <span class="logo">🏏 CricketHub</span>
+    <div class="nav-icons">
+      <button class="nav-btn" onclick="openNotifPanel()" title="Notifications">
+        🔔
+        <span class="badge" id="notif-badge"></span>
+      </button>
+      <button class="nav-btn" onclick="showPage('page-account')" title="Account">👤</button>
+      <button class="nav-btn" onclick="showPage('page-score')" title="Scoring">🏏</button>
+    </div>
+  </div>
+  <div class="sec-title">All Tournaments</div>
+  <div class="card-grid" id="tournament-list">
+    <div class="empty-state" id="empty-msg">
+      <div class="big">🏆</div>
+      <p>No tournaments yet.<br>Tap <strong>+</strong> to create the first one!</p>
+    </div>
+  </div>
+  <button class="fab" onclick="openCreateModal()">+</button>
+</div>
+
+<!-- ===== PAGE: ACCOUNT ===== -->
+<div class="page" id="page-account">
+  <div class="topbar">
+    <button class="nav-btn" onclick="showPage('page-home')">←</button>
+    <span class="logo" style="font-size:20px;">My Account</span>
+    <div style="width:42px"></div>
+  </div>
+  <div class="acc-inner" id="account-view"></div>
+</div>
+
+<!-- ===== PAGE: SCORING ===== -->
+<div class="page" id="page-score">
+  <div class="score-header">
+    <button class="back" onclick="showPage('page-home')">←</button>
+    <h2>Live Scoring 🏏</h2>
+  </div>
+  <div class="scoreboard">
+    <div class="score-big" id="sc-total">0/0</div>
+    <div class="score-sub" id="sc-overs">Overs: 0.0</div>
+    <div class="extras-row">
+      <div class="ext-item">Wides <span id="sc-wd">0</span></div>
+      <div class="ext-item">No Balls <span id="sc-nb">0</span></div>
+    </div>
+  </div>
+
+  <!-- Batter 1 -->
+  <div class="batter-box">
+    <div class="batter-top">
+      <div>
+        <div class="batter-label">Batter 1</div>
+        <input class="batter-name-inp" id="b1name" value="Batter 1">
+      </div>
+      <div style="text-align:right">
+        <div class="batter-score" id="b1runs">0</div>
+        <div class="batter-balls" id="b1balls">(0 balls)</div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="rb" onclick="bRun(1,1)">1</button>
+      <button class="rb" onclick="bRun(1,2)">2</button>
+      <button class="rb" onclick="bRun(1,3)">3</button>
+      <button class="rb" onclick="bRun(1,4)">4</button>
+      <button class="rb" onclick="bRun(1,5)">5</button>
+      <button class="rb" onclick="bRun(1,6)">6</button>
+      <button class="rb out" onclick="bOut(1)">OUT</button>
+    </div>
+  </div>
+
+  <!-- Batter 2 -->
+  <div class="batter-box">
+    <div class="batter-top">
+      <div>
+        <div class="batter-label">Batter 2</div>
+        <input class="batter-name-inp" id="b2name" value="Batter 2">
+      </div>
+      <div style="text-align:right">
+        <div class="batter-score" id="b2runs">0</div>
+        <div class="batter-balls" id="b2balls">(0 balls)</div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="rb" onclick="bRun(2,1)">1</button>
+      <button class="rb" onclick="bRun(2,2)">2</button>
+      <button class="rb" onclick="bRun(2,3)">3</button>
+      <button class="rb" onclick="bRun(2,4)">4</button>
+      <button class="rb" onclick="bRun(2,5)">5</button>
+      <button class="rb" onclick="bRun(2,6)">6</button>
+      <button class="rb out" onclick="bOut(2)">OUT</button>
+    </div>
+  </div>
+
+  <!-- Bowler -->
+  <div class="bowler-box">
+    <h4>🎯 Bowler Controls</h4>
+    <input class="batter-name-inp" id="bowlname" value="Bowler" style="margin-bottom:12px;width:180px;">
+    <div class="btn-row">
+      <button class="rb" onclick="bowlRun(1)">1</button>
+      <button class="rb" onclick="bowlRun(2)">2</button>
+      <button class="rb" onclick="bowlRun(3)">3</button>
+      <button class="rb" onclick="bowlRun(4)">4</button>
+      <button class="rb" onclick="bowlRun(5)">5</button>
+      <button class="rb" onclick="bowlRun(6)">6</button>
+      <button class="rb out" onclick="bowlWkt()">OUT</button>
+      <button class="rb wd" onclick="addWide()">WD</button>
+      <button class="rb nb" onclick="addNoBall()">NB</button>
+    </div>
+  </div>
+
+  <!-- Reset Button -->
+  <div style="margin:0 16px 100px;">
+    <button class="reset-btn" onclick="confirmReset()">🔄 RESET SCORE</button>
+  </div>
+</div>
+
+
+<!-- ===== MODAL: PARTICIPANTS ===== -->
+<div class="modal-overlay" id="part-modal">
+  <div class="modal" style="max-height:88vh;overflow-y:auto;">
+    <button class="close-x" onclick="document.getElementById('part-modal').classList.remove('open')">✕</button>
+    <h2 id="part-modal-title">👥 Participants</h2>
+    <div id="part-summary" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;"></div>
+    <div id="part-list"></div>
+  </div>
+</div>
+
+<!-- Reset Confirm Modal -->
+<div class="modal-overlay" id="reset-modal">
+  <div class="modal">
+    <h2 style="color:var(--red);">⚠️ Reset Score?</h2>
+    <p style="color:var(--muted);font-family:'Inter',sans-serif;font-size:14px;line-height:1.6;margin-bottom:20px;">
+      This will clear all runs, wickets, overs, extras and batter scores. This cannot be undone.
+    </p>
+    <button class="btn-p" style="background:linear-gradient(135deg,var(--red),#b71c1c);" onclick="doReset()">YES, RESET</button>
+    <button class="btn-s" onclick="document.getElementById('reset-modal').classList.remove('open')">Cancel</button>
+  </div>
+</div>
+
+<!-- ===== PAGE: DETAIL ===== -->
+<div class="page" id="page-detail">
+  <div class="detail-cover" id="det-cover">
+    <span class="big-icon">🏆</span>
+    <button class="back-btn" onclick="showPage('page-home')">← Back</button>
+  </div>
+  <div class="detail-body" id="det-body"></div>
+</div>
+
+<!-- ===== MODAL: CREATE TOURNAMENT ===== -->
+<div class="modal-overlay" id="create-modal">
+  <div class="modal">
+    <button class="close-x" onclick="closeCreateModal()">✕</button>
+    <h2>New Tournament</h2>
+
+    <div class="fg">
+      <label>📸 Venue Photos</label>
+      <div class="photo-upload" onclick="document.getElementById('vp-input').click()">
+        <div class="ico">🖼️</div>
+        <p>Tap to upload venue photos</p>
+        <input type="file" id="vp-input" accept="image/*" multiple onchange="previewVenuePhotos(event)">
+      </div>
+      <div class="photo-row" id="photo-preview"></div>
+    </div>
+    <div class="fg"><label>👤 Owner Name</label><input type="text" id="f-owner" placeholder="Your name"></div>
+    <div class="fg"><label>🏆 Tournament Name</label><input type="text" id="f-tname" placeholder="e.g. District Premier League"></div>
+    <div class="fg"><label>💰 Entry Fee per Team (₹)</label><input type="number" id="f-price" placeholder="e.g. 5000" min="0"></div>
+    <div class="fg"><label>🥇 Winning Prize (₹)</label><input type="number" id="f-prize" placeholder="e.g. 50000" min="0"></div>
+    <div class="fg"><label>🏏 Max Teams Allowed</label><input type="number" id="f-maxteams" placeholder="e.g. 16" min="2"></div>
+    <div class="fg"><label>👥 Players per Team</label><input type="number" id="f-players" placeholder="e.g. 11" min="1"></div>
+    <div class="fg"><label>🔄 Substitutes per Team</label><input type="number" id="f-subs" placeholder="e.g. 4" min="0"></div>
+
+    <button class="btn-p" onclick="createTournament()">✅ PROCEED &amp; CREATE</button>
+    <button class="btn-s" onclick="closeCreateModal()">Cancel</button>
+  </div>
+</div>
+
+<!-- ===== MODAL: JOIN CONFIRM ===== -->
+<div class="modal-overlay" id="join-modal">
+  <div class="modal">
+    <h2>🏁 Join Tournament?</h2>
+    <p id="join-modal-body" style="color:var(--muted);font-family:'Inter',sans-serif;font-size:14px;line-height:1.65;margin-bottom:20px;"></p>
+    <button class="btn-p" onclick="submitJoinRequest()">📨 SEND JOIN REQUEST</button>
+    <button class="btn-s" onclick="closeJoinModal()">Cancel — Do Nothing</button>
+  </div>
+</div>
+
+<!-- ===== MODAL: DELETE CONFIRM ===== -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal">
+    <h2 style="color:var(--red);">🗑️ Delete Tournament?</h2>
+    <p id="delete-modal-body" style="color:var(--muted);font-family:'Inter',sans-serif;font-size:14px;line-height:1.65;margin-bottom:20px;"></p>
+    <button class="btn-p" style="background:linear-gradient(135deg,var(--red),#b71c1c);" onclick="doDelete()">YES, DELETE</button>
+    <button class="btn-s" onclick="document.getElementById('delete-modal').classList.remove('open')">Cancel</button>
+  </div>
+</div>
+
+<!-- ===== MODAL: ACCOUNT FORM ===== -->
+<div class="modal-overlay" id="account-modal">
+  <div class="modal">
+    <button class="close-x" onclick="closeAccModal()">✕</button>
+    <h2>My Profile</h2>
+    <div class="fg"><label>Full Name</label><input type="text" id="ac-name" placeholder="Your name"></div>
+    <div class="fg"><label>Phone</label><input type="tel" id="ac-phone" placeholder="+91 XXXXX XXXXX"></div>
+    <div class="fg"><label>City</label><input type="text" id="ac-city" placeholder="Your city"></div>
+    <div class="fg"><label>Team Name (optional)</label><input type="text" id="ac-team" placeholder="e.g. Thunder XI"></div>
+    <div class="fg">
+      <label>Role</label>
+      <select id="ac-role">
+        <option value="">Select role</option>
+        <option value="Organiser">Organiser</option>
+        <option value="Player">Player</option>
+        <option value="Coach">Coach</option>
+        <option value="Umpire">Umpire</option>
+      </select>
+    </div>
+    <button class="btn-p" onclick="saveAccount()">SAVE PROFILE</button>
+  </div>
+</div>
+
+<!-- ===== NOTIFICATION PANEL ===== -->
+<div class="notif-panel" id="notif-panel">
+  <div class="notif-head">
+    <h3>🔔 Notifications</h3>
+    <button onclick="closeNotifPanel()">✕</button>
+  </div>
+  <div class="notif-list" id="notif-list">
+    <div class="notif-empty">No notifications yet</div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ─── STATE ─── */
+let tournaments = [];
+let account = null;
+let notifications = [];
+let pendingJoinTid = null;
+let venuePhotoUrls = [];
+
+const sc = { total:0, wickets:0, balls:0, wides:0, noBalls:0, b1:{r:0,b:0}, b2:{r:0,b:0} };
+
+/* ─── PAGE NAV ─── */
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'page-account') renderAccount();
+}
+
+/* ─── CREATE TOURNAMENT ─── */
+function openCreateModal() { document.getElementById('create-modal').classList.add('open'); }
+function closeCreateModal() { document.getElementById('create-modal').classList.remove('open'); }
+
+function previewVenuePhotos(e) {
+  const files = Array.from(e.target.files);
+  venuePhotoUrls = files.map(f => URL.createObjectURL(f));
+  const pr = document.getElementById('photo-preview');
+  pr.innerHTML = '';
+  venuePhotoUrls.forEach(url => {
+    const img = document.createElement('img');
+    img.src = url;
+    pr.appendChild(img);
+  });
+}
+
+function createTournament() {
+  const owner    = v('f-owner');
+  const name     = v('f-tname');
+  const price    = v('f-price');
+  const prize    = v('f-prize');
+  const maxTeams = parseInt(v('f-maxteams'));
+  const players  = v('f-players');
+  const subs     = v('f-subs');
+
+  if (!owner||!name||!price||!prize||!maxTeams||!players||!subs) {
+    toast('⚠️ Please fill all fields'); return;
+  }
+
+  tournaments.push({
+    id: Date.now(), owner, name,
+    price: +price, prize: +prize,
+    maxTeams, players: +players, subs: +subs,
+    photoUrls: [...venuePhotoUrls],
+    teams: [],
+    date: new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})
+  });
+
+  renderHome();
+  closeCreateModal();
+  clearCreateForm();
+  toast('🏆 Tournament Created!');
+}
+
+function clearCreateForm() {
+  ['f-owner','f-tname','f-price','f-prize','f-maxteams','f-players','f-subs']
+    .forEach(id => document.getElementById(id).value='');
+  document.getElementById('photo-preview').innerHTML='';
+  venuePhotoUrls=[];
+}
+
+/* ─── HOME ─── */
+function renderHome() {
+  var list  = document.getElementById('tournament-list');
+  var empty = document.getElementById('empty-msg');
+  if (!tournaments.length) {
+    empty.style.display = '';
+    list.innerHTML = '';
+    list.appendChild(empty);
+    return;
+  }
+  empty.style.display = 'none';
+  list.innerHTML = '';
+  tournaments.forEach(function(t, idx) {
+    var left = t.maxTeams - t.teams.length;
+    var full = left === 0;
+    var card = document.createElement('div');
+    card.className = 't-card';
+
+    // Cover image or emoji
+    if (t.photoUrls && t.photoUrls.length) {
+      var img = document.createElement('img');
+      img.className = 'cover-img';
+      img.src = t.photoUrls[0];
+      img.alt = 'venue';
+      card.appendChild(img);
+    } else {
+      var cov = document.createElement('div');
+      cov.className = 'cover';
+      cov.textContent = '\uD83C\uDFC6';
+      card.appendChild(cov);
+    }
+
+    // Body
+    var body = document.createElement('div');
+    body.className = 'body';
+    body.innerHTML =
+      '<div class="t-name">' + t.name + '</div>' +
+      '<div class="t-owner">by ' + t.owner + ' \u00B7 ' + t.date + '</div>' +
+      '<div class="t-meta">' +
+        '<span class="pill g">\uD83D\uDC65 ' + t.teams.length + '/' + t.maxTeams + ' teams</span>' +
+        '<span class="pill gold">\uD83E\uDD47 \u20B9' + fmt(t.prize) + '</span>' +
+        '<span class="pill">\uD83D\uDCB0 \u20B9' + fmt(t.price) + '/team</span>' +
+        '<span class="pill">\uD83C\uDFCF ' + t.players + '+' + t.subs + '</span>' +
+      '</div>';
+    card.appendChild(body);
+
+    // Footer
+    var footer = document.createElement('div');
+    footer.className = 't-footer';
+
+    var pill = document.createElement('span');
+    pill.className = 'pill ' + (full ? 'red' : 'g');
+    pill.textContent = full ? 'FULL' : left + ' spots left';
+    footer.appendChild(pill);
+
+    var grp = document.createElement('div');
+    grp.style.cssText = 'display:flex;gap:8px;';
+
+    var delB = document.createElement('button');
+    delB.className = 'del-btn';
+    delB.title = 'Delete';
+    delB.innerHTML = '\uD83D\uDDD1\uFE0F';
+    (function(i){ delB.addEventListener('click', function(e){ e.stopPropagation(); confirmDelete(i); }); })(idx);
+
+    var joinB = document.createElement('button');
+    joinB.className = 'join-btn';
+    joinB.innerHTML = '\uD83C\uDFC1 Join';
+    joinB.disabled = full;
+    if (full) joinB.style.opacity = '0.4';
+    (function(i, f){ joinB.addEventListener('click', function(e){ e.stopPropagation(); if (!f) openJoin(i); }); })(idx, full);
+
+    grp.appendChild(delB);
+    grp.appendChild(joinB);
+    footer.appendChild(grp);
+    card.appendChild(footer);
+
+    card.addEventListener('click', (function(i){ return function(){ openDetail(i); }; })(idx));
+    list.appendChild(card);
+  });
+}
+
+/* ─── DETAIL ─── */
+function openDetail(idx) {
+  const t = tournaments[idx]; if(!t) return;
+  const cover = document.getElementById('det-cover');
+  cover.innerHTML = `<button class="back-btn" onclick="showPage('page-home')">← Back</button>`;
+  if (t.photoUrls && t.photoUrls.length) {
+    cover.style.position='relative';
+    const img = document.createElement('img');
+    img.src=t.photoUrls[0];
+    img.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;';
+    const ov = document.createElement('div');
+    ov.style.cssText='position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:1;';
+    cover.insertBefore(ov,cover.firstChild);
+    cover.insertBefore(img,cover.firstChild);
+  } else {
+    cover.insertAdjacentHTML('afterbegin','<span class="big-icon">🏆</span>');
+  }
+
+  const left = t.maxTeams-t.teams.length;
+  document.getElementById('det-body').innerHTML=`
+    <div class="detail-title">${t.name}</div>
+    <div class="detail-owner">Organiser: ${t.owner} · ${t.date}</div>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="slabel">Entry Fee</div><div class="sval">₹${fmt(t.price)}</div></div>
+      <div class="stat-box"><div class="slabel">Winning Prize</div><div class="sval gold">₹${fmt(t.prize)}</div></div>
+      <div class="stat-box"><div class="slabel">Max Teams</div><div class="sval">${t.maxTeams}</div></div>
+      <div class="stat-box"><div class="slabel">Spots Left</div><div class="sval ${left===0?'red':'g'}">${left}</div></div>
+      <div class="stat-box"><div class="slabel">Players/Team</div><div class="sval">${t.players}</div></div>
+      <div class="stat-box"><div class="slabel">Substitutes</div><div class="sval">${t.subs}</div></div>
+    </div>
+    <button class="btn-p" id="det-join-btn">🏁 JOIN THIS TOURNAMENT</button>
+    <button class="btn-s" id="det-del-btn" style="border-color:var(--red);color:var(--red);margin-top:10px;">🗑️ DELETE TOURNAMENT</button>
+    <button class="btn-p" id="det-part-btn" style="background:linear-gradient(135deg,#1565c0,#0d3b8e);margin-top:10px;">👥 VIEW PARTICIPANTS (${t.teams.length}/${t.maxTeams})</button>
+    <div class="teams-list" id="det-teams-list">
+      <h3>Registered Teams (${t.teams.length}/${t.maxTeams})</h3>
+      ${t.teams.length === 0
+        ? '<div style="color:var(--muted);font-family:Inter,sans-serif;font-size:14px;padding:10px 0;">No teams registered yet.</div>'
+        : t.teams.map((tm,i) => {
+            const name = typeof tm === 'object' ? tm.teamName : tm;
+            const cap  = typeof tm === 'object' ? tm.captain  : '—';
+            return '<div class="team-item"><div class="team-num">' + (i+1) + '</div><span>' + name + '</span><span style="margin-left:auto;font-size:12px;color:var(--muted);font-family:Inter,sans-serif;">👤 ' + cap + '</span></div>';
+          }).join('')
+      }
+    </div>`;
+  // Wire buttons after innerHTML set
+  const joinBtn = document.getElementById('det-join-btn');
+  const delBtn  = document.getElementById('det-del-btn');
+  if (joinBtn) { joinBtn.disabled = (left===0); joinBtn.onclick = () => openJoin(idx); }
+  if (delBtn)  { delBtn.onclick  = () => confirmDelete(idx); }
+  const partBtn = document.getElementById('det-part-btn');
+  if (partBtn)  { partBtn.onclick = () => openParticipants(idx); }
+  showPage('page-detail');
+}
+
+/* ─── JOIN FLOW ─── */
+function openJoin(idx) {
+  const t = tournaments[idx]; if(!t) return;
+  if (t.teams.length >= t.maxTeams) { toast('❌ Tournament is FULL!'); return; }
+  pendingJoinTid = idx;
+  const who = account?.name || 'Anonymous';
+  const team = account?.team ? ` (${account.team})` : '';
+  document.getElementById('join-modal-body').innerHTML =
+    `You — <strong>${who}${team}</strong> — are requesting to join <strong>"${t.name}"</strong>.<br><br>
+     A notification will be sent to the organiser (<strong>${t.owner}</strong>).<br>
+     Entry fee: <strong>₹${fmt(t.price)}</strong> per team.<br><br>
+     The organiser can approve or decline your request.`;
+  document.getElementById('join-modal').classList.add('open');
+}
+
+function closeJoinModal() { document.getElementById('join-modal').classList.remove('open'); pendingJoinTid=null; }
+
+function submitJoinRequest() {
+  const t = tournaments[pendingJoinTid]; if(!t) return;
+  closeJoinModal();
+  const who = account?.name || 'Anonymous';
+  const team = account?.team || who + "'s Team";
+  notifications.push({ id:Date.now(), tid:t.id, tname:t.name, requester:who, teamName:team, phone: account?.phone||'—', city: account?.city||'—', status:'pending' });
+  updateBadge();
+  toast('📨 Request sent! Waiting for organiser approval.');
+}
+
+/* ─── NOTIFICATIONS ─── */
+function openNotifPanel() { renderNotifs(); document.getElementById('notif-panel').classList.add('open'); }
+function closeNotifPanel() { document.getElementById('notif-panel').classList.remove('open'); }
+
+function renderNotifs() {
+  const list = document.getElementById('notif-list');
+  const pending = notifications.filter(n=>n.status==='pending');
+  if (!pending.length) { list.innerHTML='<div class="notif-empty">No new notifications 🎉</div>'; return; }
+  list.innerHTML='';
+  pending.forEach((n, ni) => {
+    const el = document.createElement('div');
+    el.className='notif-item';
+    el.innerHTML =
+      '<div class="ni-title">🏁 Join Request</div>' +
+      '<div class="ni-sub"><strong>' + n.requester + '</strong> wants to join <strong>' + n.tname + '</strong><br>Team: ' + n.teamName + '</div>' +
+      '<div class="ni-acts">' +
+        '<button class="ni-ok" data-nidx="' + ni + '">✅ OK – Add Team</button>' +
+        '<button class="ni-no" data-nidx="' + ni + '">✕ Decline</button>' +
+      '</div>';
+    el.querySelector('.ni-ok').addEventListener('click', () => approveJoin(n.id));
+    el.querySelector('.ni-no').addEventListener('click', () => declineJoin(n.id));
+    list.appendChild(el);
+  });
+}
+
+function approveJoin(nid) {
+  const n = notifications.find(x=>x.id===nid); if(!n) return;
+  const t = tournaments.find(x=>x.id===n.tid);
+  if (t && t.teams.length < t.maxTeams) {
+    t.teams.push({ teamName: n.teamName, captain: n.requester, phone: n.phone||'—', city: n.city||'—', joinedAt: new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) });
+    n.status='approved';
+    toast('✅ ' + n.teamName + ' added to "' + t.name + '"!');
+    renderHome();
+  } else {
+    toast('❌ Tournament is full!');
+    n.status='rejected';
+  }
+  updateBadge(); renderNotifs();
+}
+
+function declineJoin(nid) {
+  const n = notifications.find(x=>x.id===nid); if(!n) return;
+  n.status='rejected';
+  toast('Request declined.');
+  updateBadge(); renderNotifs();
+}
+
+/* ─── DELETE TOURNAMENT ─── */
+let pendingDeleteIdx = null;
+function confirmDelete(idx) {
+  const t = tournaments[idx]; if(!t) return;
+  pendingDeleteIdx = idx;
+  document.getElementById('delete-modal-body').innerHTML =
+    'You are about to permanently delete <strong>"' + t.name + '"</strong> by <strong>' + t.owner + '</strong>.<br><br>' +
+    'This will remove all <strong>' + t.teams.length + ' registered team(s)</strong> and cannot be undone.';
+  document.getElementById('delete-modal').classList.add('open');
+}
+function doDelete() {
+  if (pendingDeleteIdx === null) return;
+  const tid = tournaments[pendingDeleteIdx] && tournaments[pendingDeleteIdx].id;
+  tournaments.splice(pendingDeleteIdx, 1);
+  if (tid) notifications = notifications.filter(n=>n.tid !== tid);
+  pendingDeleteIdx = null;
+  document.getElementById('delete-modal').classList.remove('open');
+  updateBadge();
+  renderHome();
+  showPage('page-home');
+  toast('🗑️ Tournament deleted.');
+}
+
+function updateBadge() {
+  const badge = document.getElementById('notif-badge');
+  const c = notifications.filter(n=>n.status==='pending').length;
+  badge.textContent=c; badge.style.display = c>0?'flex':'none';
+}
+
+/* ─── PARTICIPANTS ─── */
+function openParticipants(idx) {
+  const t = tournaments[idx]; if(!t) return;
+  const left = t.maxTeams - t.teams.length;
+  document.getElementById('part-modal-title').textContent = '👥 ' + t.name + ' – Teams';
+
+  // Summary pills
+  document.getElementById('part-summary').innerHTML =
+    '<span class="pill g">✅ Registered: ' + t.teams.length + '</span>' +
+    '<span class="pill gold">🏆 Max: ' + t.maxTeams + '</span>' +
+    '<span class="pill ' + (left===0?'red':'') + '">🔓 Spots left: ' + left + '</span>';
+
+  // Team list
+  const list = document.getElementById('part-list');
+  if (!t.teams.length) {
+    list.innerHTML = '<div class="notif-empty">No teams registered yet.</div>';
+  } else {
+    list.innerHTML = '';
+    t.teams.forEach((tm, i) => {
+      const teamName = typeof tm === 'object' ? tm.teamName : tm;
+      const captain  = typeof tm === 'object' ? tm.captain  : '—';
+      const phone    = typeof tm === 'object' ? tm.phone    : '—';
+      const city     = typeof tm === 'object' ? tm.city     : '—';
+      const joined   = typeof tm === 'object' ? tm.joinedAt : '—';
+      const card = document.createElement('div');
+      card.className = 'part-card';
+      card.innerHTML =
+        '<div class="part-num">' + (i+1) + '</div>' +
+        '<div class="part-info">' +
+          '<div class="part-team">' + teamName + '</div>' +
+          '<div class="part-row"><span>👤 Captain</span><strong>' + captain + '</strong></div>' +
+          '<div class="part-row"><span>📞 Phone</span><strong>' + phone + '</strong></div>' +
+          '<div class="part-row"><span>🏙️ City</span><strong>' + city + '</strong></div>' +
+          '<div class="part-row"><span>📅 Joined</span><strong>' + joined + '</strong></div>' +
+        '</div>';
+      list.appendChild(card);
+    });
+  }
+  document.getElementById('part-modal').classList.add('open');
+}
+
+/* ─── SCORING ─── */
+function updateScoreboard() {
+  const ov = Math.floor(sc.balls/6), bl = sc.balls%6;
+  document.getElementById('sc-total').textContent=`${sc.total}/${sc.wickets}`;
+  document.getElementById('sc-overs').textContent=`Overs: ${ov}.${bl}`;
+  document.getElementById('sc-wd').textContent=sc.wides;
+  document.getElementById('sc-nb').textContent=sc.noBalls;
+}
+function updateBatter(n) {
+  document.getElementById(`b${n}runs`).textContent=sc['b'+n].r;
+  document.getElementById(`b${n}balls`).textContent=`(${sc['b'+n].b} balls)`;
+}
+function bRun(bat,runs) { sc.total+=runs; sc['b'+bat].r+=runs; sc['b'+bat].b++; sc.balls++; updateScoreboard(); updateBatter(bat); }
+function bOut(bat) {
+  sc.wickets++; sc['b'+bat].b++; sc.balls++;
+  updateScoreboard(); updateBatter(bat);
+  toast(`🏏 ${document.getElementById('b'+bat+'name').value} OUT!`);
+  setTimeout(()=>{ sc['b'+bat]={r:0,b:0}; document.getElementById('b'+bat+'name').value='New Batter'; updateBatter(bat); },1500);
+}
+function bowlRun(runs) { sc.total+=runs; sc.balls++; updateScoreboard(); }
+function bowlWkt() { sc.wickets++; sc.balls++; updateScoreboard(); toast('🎯 Wicket!'); }
+function addWide() { sc.total++; sc.wides++; updateScoreboard(); }
+function addNoBall() { sc.total++; sc.noBalls++; updateScoreboard(); }
+function confirmReset() { document.getElementById('reset-modal').classList.add('open'); }
+function doReset() {
+  sc.total=0; sc.wickets=0; sc.balls=0; sc.wides=0; sc.noBalls=0;
+  sc.b1={r:0,b:0}; sc.b2={r:0,b:0};
+  document.getElementById('b1name').value='Batter 1';
+  document.getElementById('b2name').value='Batter 2';
+  document.getElementById('bowlname').value='Bowler';
+  updateScoreboard(); updateBatter(1); updateBatter(2);
+  document.getElementById('reset-modal').classList.remove('open');
+  toast('🔄 Score reset!');
+}
+
+/* ─── ACCOUNT ─── */
+function renderAccount() {
+  const view = document.getElementById('account-view');
+  if (!account) {
+    view.innerHTML=`
+      <div class="avatar-area">
+        <div class="avatar">👤</div>
+        <h2>Hello, Player!</h2>
+        <p>Set up your profile to start joining tournaments</p>
+      </div>
+      <button class="btn-p" onclick="openAccModal()" style="margin-top:8px;">✏️ CREATE MY PROFILE</button>`;
+  } else {
+    view.innerHTML=`
+      <div class="avatar-area">
+        <div class="avatar">${account.name[0].toUpperCase()}</div>
+        <h2>${account.name}</h2>
+        <p>${account.role||'Cricket Enthusiast'}</p>
+      </div>
+      <div class="info-card">
+        <div class="info-row"><span class="ik">📞 Phone</span><span class="iv">${account.phone||'—'}</span></div>
+        <div class="info-row"><span class="ik">🏙️ City</span><span class="iv">${account.city||'—'}</span></div>
+        <div class="info-row"><span class="ik">🏏 Team</span><span class="iv">${account.team||'—'}</span></div>
+        <div class="info-row"><span class="ik">🎭 Role</span><span class="iv">${account.role||'—'}</span></div>
+      </div>
+      <button class="btn-p" onclick="openAccModal()">✏️ EDIT PROFILE</button>`;
+  }
+}
+
+function openAccModal() {
+  if (account) {
+    document.getElementById('ac-name').value=account.name||'';
+    document.getElementById('ac-phone').value=account.phone||'';
+    document.getElementById('ac-city').value=account.city||'';
+    document.getElementById('ac-team').value=account.team||'';
+    document.getElementById('ac-role').value=account.role||'';
+  }
+  document.getElementById('account-modal').classList.add('open');
+}
+function closeAccModal() { document.getElementById('account-modal').classList.remove('open'); }
+function saveAccount() {
+  const name=v('ac-name');
+  if (!name) { toast('⚠️ Name required'); return; }
+  account={ name, phone:v('ac-phone'), city:v('ac-city'), team:v('ac-team'), role:document.getElementById('ac-role').value };
+  closeAccModal(); renderAccount(); toast('✅ Profile saved!');
+}
+
+/* ─── HELPERS ─── */
+function v(id) { return document.getElementById(id).value.trim(); }
+function fmt(n) { return Number(n).toLocaleString('en-IN'); }
+let toastT;
+function toast(msg) {
+  const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),2600);
+}
+
+/* INIT */
+renderHome();
+</script>
+</body>
+</html>
